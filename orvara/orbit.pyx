@@ -1681,6 +1681,7 @@ def lnprior(Params par, double minjit=-20, double maxjit=20):
     if par.sau <= 0 or par.mpri_true <= 0 or par.msec <= 0 or par.ecc >= 1:
         return zeroprior
     if par.sau > 2e5 or par.mpri_true > 1e3 or par.msec > 1e3:
+    # if par.sau > 25 or par.mpri_true > 1e3 or par.msec > 5e-3:
         return zeroprior
     if par.inc < 0 or par.inc > pi or par.asc < -pi or par.asc > 3*pi:
         return zeroprior

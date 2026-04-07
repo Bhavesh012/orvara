@@ -8,7 +8,8 @@ from __future__ import print_function
 import numpy as np
 import os
 import time
-import emcee
+# import emcee
+# from functools import partial
 from ptemcee import Sampler as PTSampler
 from configparser import ConfigParser
 from astropy.io import fits
@@ -186,6 +187,8 @@ def initialize_data(config, companion_gaia):
 def lnprob(theta, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
            data=None, nplanets=1, H1f=None, H2f=None, Gf=None, priors=None, 
            njitters=1):
+# def lnprob(theta, data, H1f, H2f, Gf, priors, nplanets=1, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
+#            njitters=1):
     """
     Log likelihood function for the joint parameters
     :param theta:
@@ -203,7 +206,11 @@ def lnprob(theta, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
     for i in range(nplanets):
         # Note that params.mpri is really the mass contained in the primary + companions inner to the current planet.
         # params.mpri_true is the real mass of the primary. So params.mpri should really be renamed params.interior_mass
-        params = orbit.Params(theta, i, nplanets, data.nInst, njitters)
+        if data is None:
+            nInst = 1
+        else:
+            nInst = data.nInst
+        params = orbit.Params(theta, i, nplanets, nInst, njitters)
         lnp = lnp + orbit.lnprior(params, minjit=priors['minjit'],
                                   maxjit=priors['maxjit'])
 
@@ -306,11 +313,19 @@ def run():
     nstep = config.getint('mcmc_settings', 'nstep')
     thin = config.getint('mcmc_settings', 'thin', fallback=50)
     nthreads = config.getint('mcmc_settings', 'nthreads', fallback=1)
+    ncores = config.getint('mcmc_settings', 'ncores', fallback=1)
+    adaptive = config.getboolean('mcmc_settings', 'adaptive', fallback=False)
     use_epoch_astrometry = config.getboolean('mcmc_settings', 'use_epoch_astrometry', fallback=False)
+
+    # get the star names and start file if any
     HipID = config.getint('data_paths', 'HipID', fallback=0)
     start_file = config.get('data_paths', 'start_file', fallback='none')
     starname = config.get('plotting', 'target', fallback='HIP%d' % (HipID))
-    #
+
+    # get the chain fname prefix
+    chain_fname_prefix = config.get('mcmc_settings', 'chain_fname_prefix', fallback=None)
+    
+    # get priors and gaia catalog companion
     priors = get_priors(config)
     companion_gaia = get_gaia_catalog_companion(config)
     
@@ -328,24 +343,29 @@ def run():
                                   njit=njit, minjit=priors['minjit'], 
                                   maxjit=priors['maxjit'])
     ndim = par0[0, 0, :].size
+    print('Number of dimensions: %d' % (ndim))
 
     # set arguments for emcee PTSampler and the log-likelyhood (lnprob)
-    samplekwargs = {'thin': thin}
+    samplekwargs = {'thin': thin, 'adapt': adaptive}
     loglkwargs = {'returninfo': False, 'use_epoch_astrometry': use_epoch_astrometry,
                   'data': data, 'nplanets': nplanets, 'H1f': H1f, 'H2f': H2f, 'Gf': Gf, 'priors': priors, 'njitters': njit}
     _loglkwargs = loglkwargs
+    # lnprob_partial = partial(lnprob, **loglkwargs)
     # run sampler without feeding it loglkwargs directly, since loglkwargs contains non-picklable C objects.
 
-    try:
-        use_ptemcee = False
-        sample0 = emcee.PTSampler(ntemps, nwalkers, ndim, avoid_pickle_lnprob, return_one, threads=nthreads)
-        print('Using emcee.PTSampler.')
-    except:
-        use_ptemcee = True
-        sample0 = PTSampler(ntemps=ntemps, nwalkers=nwalkers, dim=ndim,
-                            logl=avoid_pickle_lnprob, logp=return_one,
-                            threads=nthreads)
-        print('Using ptemcee.')
+    # try:
+    #     use_ptemcee = False
+    #     sample0 = emcee.PTSampler(ntemps, nwalkers, ndim, avoid_pickle_lnprob, return_one, threads=nthreads, pool=JoblibPool(ncores))
+    #     print('Using emcee.PTSampler.')
+    # except:
+    use_ptemcee = True
+    sample0 = PTSampler(ntemps=ntemps, nwalkers=nwalkers, dim=ndim,
+                        # logl=lnprob_partial, logp=return_one,
+                        logl=avoid_pickle_lnprob, logp=return_one,
+                        # loglkwargs=loglkwargs, pool=get_context("spawn").Pool(2)
+                        threads=nthreads)
+
+    print('Using ptemcee.')
 
     print("Running MCMC ... ")
     #sample0.run_mcmc(par0, nstep, **samplekwargs)
@@ -423,7 +443,12 @@ def run():
     out.append(pack_cols(sample0.chain[0], lnp, parfit, colnames, units))
 
     for i in range(1000):
-        filename = os.path.join(args.output_dir, '%s_chain%03d.fits' % (starname, i))
+        # filename = os.path.join(args.output_dir, '%s_chain%03d.fits' % (starname, i))
+        
+        if chain_fname_prefix is not None:
+            filename = os.path.join(args.output_dir, f"{chain_fname_prefix}_{starname}_chain{i:03d}.fits")
+        else: 
+            filename = os.path.join(f"{args.output_dir}", f"{starname}_chain{i:03d}.fits")
         if not os.path.isfile(filename):
             print('Writing output to {0}'.format(filename))
             out.writeto(filename, overwrite=False)

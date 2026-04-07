@@ -141,6 +141,9 @@ def run():
     plot_corner = config.getboolean('plotting', 'Corner_plot', fallback=False)
     save_params = config.getboolean('save_results', 'save_params', fallback=True)
     checkconv = config.getboolean('plotting', 'check_convergence', fallback=False)
+
+    plot_ms_sep_pred = config.getboolean('plotting', 'ms_sep_pred_plot', fallback=False)
+    plot_ms_sau_pred = config.getboolean('plotting', 'ms_sau_pred_plot', fallback=False)
     
     if checkconv:
         OPs.plot_chains()
@@ -162,6 +165,15 @@ def run():
         OPs.plot_corner()
     if save_params:
         OPs.save_data()
+
+    ## elisabeth mass plot                                                                               
+    if plot_ms_sep_pred:
+        print('massplot')
+        OPs.mass_sep_prediction()
+
+    if plot_ms_sau_pred:
+        print('mass_sma_plot')
+        OPs.mass_sau_prediction()
 
     
 if __name__ == "__main__":

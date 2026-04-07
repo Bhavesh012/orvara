@@ -5,6 +5,7 @@ import astropy
 import warnings
 from random import randrange
 from orvara import corner_modified
+from scipy import signal, stats
 from scipy.interpolate import interp1d
 from scipy import stats, ndimage
 from scipy.stats import kde
@@ -18,6 +19,8 @@ import matplotlib.cm as cm
 from matplotlib.ticker import NullFormatter
 from matplotlib.ticker import AutoMinorLocator
 from orvara.format_fits import pull_chain_params, burnin_chain
+
+from erfa import ErfaWarning
 
 rc('font',**{'size':11.5})
 
@@ -151,12 +154,14 @@ class OrbitPlots:
 ###################################### Define Functions ############################################
     def JD_to_calendar(self, JD):
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore", category=astropy.utils.exceptions.ErfaWarning)
+            # warnings.simplefilter("ignore", category=astropy.utils.exceptions.ErfaWarning)
+            warnings.simplefilter("ignore", category=ErfaWarning)
             return Time(JD, format='jd').decimalyear
 
     def calendar_to_JD(self, year):
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore", category=astropy.utils.exceptions.ErfaWarning)
+            # warnings.simplefilter("ignore", category=astropy.utils.exceptions.ErfaWarning)
+            warnings.simplefilter("ignore", category=ErfaWarning)
             return Time(year, format='decimalyear').jd
 
     def define_epochs(self):
@@ -514,8 +519,8 @@ class OrbitPlots:
                 ax.scatter(rv_epoch_list[i], self.RV_obs_dic[i] + orb_ml.offset[i], facecolors='none', edgecolors='k', alpha = 0.8, zorder=300)
            
         if self.set_limit:
-            ax.set_xlim(np.float(self.user_xlim[0]), np.float(self.user_xlim[1]))
-            ax.set_ylim(np.float(self.user_ylim[0]),np.float(self.user_ylim[1]))
+            ax.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
+            ax.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
             
         ax.set_xlim(self.start_epoch, self.end_epoch)
         x0, x1 = ax.get_xlim()
@@ -590,9 +595,9 @@ class OrbitPlots:
         
         for i in range(self.nInst):
             plot_this = True
-            if not self.whichInst == np.str('All'):
+            if not self.whichInst == str('All'):
                 plot_this = False
-                whichInst = np.int(self.whichInst)
+                whichInst = int(self.whichInst)
                 if i + 1 == whichInst and i < self.nInst:
                     plot_this = True
             if not plot_this:
@@ -616,7 +621,8 @@ class OrbitPlots:
         
         # axes settings
         # ax1
-        ax1.get_shared_x_axes().join(ax1, ax2)
+        # ax1.get_shared_x_axes().join(ax1, ax2)
+        ax1.sharex(ax2)
         range_ep_obs = max(all_RV_eps) - min(all_RV_eps)
         RV_obs_max = max([max(self.RV_obs_dic[i] + orb_ml.offset[i]) for i in range(self.nInst)])
         RV_obs_min = min([min(self.RV_obs_dic[i] + orb_ml.offset[i]) for i in range(self.nInst)])
@@ -640,8 +646,8 @@ class OrbitPlots:
         ax2.set_ylim(min_OC - range_OC/7., max_OC + range_OC/7.)
 
         if self.set_limit:
-            ax2.set_xlim(np.float(self.user_xlim[0]), np.float(self.user_xlim[1]))
-            ax1.set_ylim(np.float(self.user_ylim[0]),np.float(self.user_ylim[1]))
+            ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
+            ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
             
         ax2.xaxis.set_minor_locator(AutoMinorLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
@@ -672,7 +678,7 @@ class OrbitPlots:
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=UserWarning)
-            plt.savefig(os.path.join(self.outputdir, 'RV_OC_' + self.title + '_Inst' + np.str(self.whichInst) +'.pdf'), transparent=True, bbox_inches='tight', dpi=200)
+            plt.savefig(os.path.join(self.outputdir, 'RV_OC_' + self.title + '_Inst' + str(self.whichInst) +'.pdf'), transparent=True, bbox_inches='tight', dpi=200)
 ################################################################################################
 
 
@@ -717,7 +723,8 @@ class OrbitPlots:
                 
             # axes settings
             # ax1
-            ax1.get_shared_x_axes().join(ax1, ax2)
+            # ax1.get_shared_x_axes().join(ax1, ax2)
+            ax1.sharex(ax2)
             range_eprA_obs = max(ep_relAst_obs_calendar) - min(ep_relAst_obs_calendar)
             range_relsep_obs = max(self.relsep_obs)  - min(self.relsep_obs)
             ax1.set_xlim(min(ep_relAst_obs_calendar) - range_eprA_obs/8., max(ep_relAst_obs_calendar) + range_eprA_obs/8.)
@@ -735,8 +742,8 @@ class OrbitPlots:
                 ax2.set_ylim(min(dat_OC) - range_datOC, np.abs(min(dat_OC)) + range_datOC)
                 
             if self.set_limit:
-                ax2.set_xlim(np.float(self.user_xlim[0]), np.float(self.user_xlim[1]))
-                ax1.set_ylim(np.float(self.user_ylim[0]),np.float(self.user_ylim[1]))
+                ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
+                ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
             ax2.xaxis.set_minor_locator(AutoMinorLocator())
             ax2.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
             ax2.set_xlabel('Epoch (year)', labelpad=6, fontsize=13)
@@ -831,7 +838,8 @@ class OrbitPlots:
 
             # axes settings
             # ax1
-            ax1.get_shared_x_axes().join(ax1, ax2)
+            # ax1.get_shared_x_axes().join(ax1, ax2)
+            ax1.sharex(ax2)
             range_eprA_obs = max(ep_relAst_obs_calendar) - min(ep_relAst_obs_calendar)
             range_PA_obs = max(self.PA_obs)  - min(self.PA_obs)
             ax1.set_xlim(min(ep_relAst_obs_calendar) - range_eprA_obs/8., max(ep_relAst_obs_calendar) + range_eprA_obs/8.)
@@ -849,8 +857,8 @@ class OrbitPlots:
                 ax2.set_ylim(min(dat_OC) - range_datOC, np.abs(min(dat_OC)) + range_datOC)
                 
             if self.set_limit:
-                ax2.set_xlim(np.float(self.user_xlim[0]), np.float(self.user_xlim[1]))
-                ax1.set_ylim(np.float(self.user_ylim[0]),np.float(self.user_ylim[1]))
+                ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
+                ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
                 
             ax2.xaxis.set_minor_locator(AutoMinorLocator())
             ax2.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
@@ -1001,15 +1009,17 @@ class OrbitPlots:
             
             if self.set_limit:
                 for ax in [ax1, ax3]:
-                    ax.set_xlim(np.float(self.user_xlim[0]), np.float(self.user_xlim[1]))
-                    ax.set_ylim(np.float(self.user_ylim[0]),np.float(self.user_ylim[1]))
+                    ax.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
+                    ax.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
                     
-            ax1.get_shared_x_axes().join(ax1, ax2)
+            # ax1.get_shared_x_axes().join(ax1, ax2)
+            ax1.sharex(ax2)
             ax2.set_xlim([t1_RA - dt_RA/8., t2_RA + dt_RA/8.])
 
             ax1.set_ylabel(r'$\mu_{\alpha*}$ (mas/yr)', labelpad = 6, fontsize = 13)
             # ax3
-            ax3.get_shared_x_axes().join(ax3, ax4)
+            # ax3.get_shared_x_axes().join(ax3, ax4)
+            ax3.sharex(ax4)
             ax4.set_xlim([t1_Dec - dt_Dec/8., t2_Dec + dt_Dec/8.])
             range_mudec_obs = max(self.mudec_obs)  - min(self.mudec_obs)
             ax3.set_ylabel(r'$\mu_{\delta}$ (mas/yr)', labelpad = 6, fontsize = 13)
@@ -1229,6 +1239,269 @@ class OrbitPlots:
                 'ra_dec_correlation_coefficient': ra_dec_corr}
 
 
+#astrometric prediction plot
+
+    def mass_sep_prediction(self, nbins=500):
+
+        # Fetch parameters as ndarrays
+        mpri = self.chain['mpri']
+        msec = self.chain['msec%d' % (self.iplanet)]
+        sau = self.chain['sau%d' % (self.iplanet)]
+        esino = self.chain['esino%d' % (self.iplanet)]
+        ecoso = self.chain['ecoso%d' % (self.iplanet)]
+        inc = self.chain['inc%d' % (self.iplanet)]
+        asc = self.chain['asc%d' % (self.iplanet)]
+        lam = self.chain['lam%d' % (self.iplanet)]
+
+        arg = np.arctan2(esino, ecoso)
+        ecc = esino**2 + ecoso**2
+
+        plx = self.chain['plx_ML']
+
+        # The date we want
+        JD_predict = self.calendar_to_JD(self.predicted_ep_ast)
+
+        data = orbit.Data(self.Hip, self.HGCAFile, self.RVfile, self.relAstfile, verbose=False)
+
+        # Solve Kepler's equation in array format given a different
+        # eccentricity for each point.  This is the same Newton solver
+        # used by radvel.
+        
+        period = np.sqrt(sau**3/(mpri + msec))*365.25
+        MA = (2*np.pi/period*(JD_predict - data.refep) + lam - arg)%(2*np.pi)
+        E = MA + np.sign(np.sin(MA))*0.85*ecc
+        fi = E - ecc*np.sin(E) - MA
+
+        for i in range(10):
+            fip = 1 - ecc*np.cos(E)
+            fipp = ecc*np.sin(E)
+            fippp = 1 - fip
+            d1 = -fi/fip
+            d1 = -fi/(fip + d1*fipp/2.)
+            d1 = -fi/(fip + d1*fipp/2. + d1**2*fippp/6.)
+            E += d1
+            fi = E - ecc*np.sin(E) - MA
+
+        # Thiele-Innes constants -> relative separation.
+        A = np.cos(arg)*np.cos(asc) - np.sin(arg)*np.sin(asc)*np.cos(inc)
+        B = np.cos(arg)*np.sin(asc) + np.sin(arg)*np.cos(asc)*np.cos(inc)
+        F = -np.sin(arg)*np.cos(asc) - np.cos(arg)*np.sin(asc)*np.cos(inc)
+        G = -np.sin(arg)*np.sin(asc) + np.cos(arg)*np.cos(asc)*np.cos(inc)
+        
+        X = np.cos(E) - ecc
+        Y = np.sin(E)*np.sqrt(1 - ecc**2)
+        
+        dra = (B*X + G*Y)*(sau)*plx
+        ddec = (A*X + F*Y)*(sau)*plx
+        dsep = np.sqrt(dra**2+ddec**2)
+
+        ## let's go
+
+        msec = msec*1989/1.898
+        yval = msec
+
+        ## plot whichever yval was selected (msec or contrasts)
+        # xmin = 0
+        # ymin = 0
+        xmin = 0.001
+        # Filter out NaN and infinite values
+        valid_indices = np.isfinite(dsep) & np.isfinite(yval)
+        dsep_clean = dsep[valid_indices]
+        yval_clean = yval[valid_indices]
+        
+        if len(dsep_clean) == 0:
+            print("Warning: No valid data points for histogram after filtering NaN/Inf values")
+            # Create empty plot with default ranges
+            xmin, xmax = 0.001, 1.0
+            ymin, ymax = 0.1, 10.0
+        else:
+            xmin = 0.001
+            ymin = 0.1
+            xmax = 1.5*np.percentile(dsep_clean, 99)
+            ymax = 2*np.percentile(yval_clean, 98)
+            if ymax > 10000:
+                ymax = 1.2*np.percentile(yval_clean, 50)
+                xmax = 1.2*np.percentile(dsep_clean, 66)
+
+        # Ensure monotonically increasing bins
+        xmin = max(xmin, 0.0001)  # Avoid potential negative or zero values
+        ymin = max(ymin, 0.0001)
+        xmax = max(xmax, xmin + 0.0001)  # Ensure xmax > xmin
+        ymax = max(ymax, ymin + 0.0001)  # Ensure ymax > ymin
+
+        # Define bins with proper spacing
+        nbins = 500  # Default number of bins
+        x = np.linspace(xmin, xmax, nbins)
+        y = np.linspace(ymin, ymax, nbins)
+
+        # Check that bins are monotonically increasing
+        if np.any(np.diff(x) <= 0) or np.any(np.diff(y) <= 0):
+            print("Warning: Bins are not monotonically increasing, adjusting...")
+            x = np.linspace(xmin, xmax, nbins)
+            y = np.linspace(ymin, ymax, nbins)
+
+        if len(dsep_clean) == 0:
+            dens = np.zeros((nbins-1, nbins-1)).T
+        else:
+            try:
+                dens = np.histogram2d(dsep_clean, yval_clean, bins=[x,y])[0].T
+            except ValueError as e:
+                print(f"Error creating histogram: {e}")
+                dens = np.zeros((nbins-1, nbins-1)).T
+        
+        _x, _y = np.mgrid[-20:21, -20:21]
+        window = np.exp(-(_x**2 + _y**2)/20.*len(mpri)/len(x)**2)
+        dens = signal.convolve2d(dens, window, mode='same')
+        
+        # Avoid division by zero
+        max_dens = np.amax(dens)
+        if max_dens > 0:
+            dens /= max_dens
+        else:
+            print("Warning: Maximum density is zero, skipping normalization")
+
+        dens_sorted = np.sort(dens.flatten())
+        cdf = np.cumsum(dens_sorted)/np.sum(dens_sorted)
+        cdf_func = interp1d(cdf, dens_sorted)
+
+        fig = plt.figure(figsize=(8, 5))
+        ax = fig.add_subplot(111)
+
+        cmap = plt.get_cmap('Purples')
+
+        ax.imshow(dens[::-1], extent=(xmin, xmax, ymin, ymax),
+                  interpolation='nearest', cmap=cmap, #aspect=0.001)
+                   aspect=0.625*(xmax-xmin)/(ymax-ymin),)
+        # ax.pcolor(x,y,dens, cmap=cmap)
+        # ax.loglog()
+
+        x = 0.5*(x[1:] + x[:-1])
+        y = 0.5*(y[1:] + y[:-1])
+
+        levels = [cdf_func(p) for p in [1 - 0.9973, 1 - 0.954, 1 - 0.683]]
+        ax.contour(x, y, dens, levels=levels, colors=[cmap(0.5), cmap(0.7),'k'], linewidths=2)
+
+        ax.xaxis.set_minor_locator(AutoMinorLocator())
+        ax.yaxis.set_minor_locator(AutoMinorLocator())
+        ax.text(xmin + 3e-2*(xmax - xmin), ymax - 7e-2*(ymax - ymin),
+                '%s, %.2f' % (self.text_name, self.predicted_ep_ast), fontsize=14,color='purple')
+        # ax.text(xmin + 3e-2*(xmax - xmin), ymax - 7e-2*(ymax - ymin),'BD parameter space at epoch 2023.5',fontsize=14,color='blueviolet',)
+        # ax.text(1.06,20,'SPH detection limit (prediction)', horizontalalignment='right',fontsize=14,color='forestgreen')
+        ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
+        ax.set_xlabel(r'Separation [arcsec]', fontsize=17)
+        ax.set_ylabel(r'Mass [M$_{J}$]', fontsize=17)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            plt.tight_layout()
+            plt.savefig(os.path.join(self.outputdir,'prediction_mass_sep_' + self.title)+'.pdf', transparent=True)
+
+    def mass_sau_prediction(self, nbins=500):
+
+        # Fetch parameters as ndarrays
+        mpri = self.chain['mpri']
+        msec = self.chain['msec%d' % (self.iplanet)]
+        sau = self.chain['sau%d' % (self.iplanet)]
+
+        ## let's go
+
+        msec = msec*1989/1.898
+        yval = msec
+
+        ## plot whichever yval was selected (msec or contrasts)
+        # xmin = 0
+        # Filter out NaN and infinite values
+        valid_indices = np.isfinite(sau) & np.isfinite(yval)
+        sau_clean = sau[valid_indices]
+        yval_clean = yval[valid_indices]
+        
+        if len(sau_clean) == 0:
+            print("Warning: No valid data points for histogram after filtering NaN/Inf values")
+            # Create empty plot with default ranges
+            xmin, xmax = 0.001, 1.0
+            ymin, ymax = 0.1, 10.0
+        else:
+            xmin = 0.001
+            ymin = 0.1
+            xmax = 1.5*np.percentile(sau_clean, 99)
+            ymax = 2*np.percentile(yval_clean, 98)
+            if ymax > 10000:
+                ymax = 1.2*np.percentile(yval_clean, 50)
+                xmax = 1.2*np.percentile(sau_clean, 66)
+
+        # Ensure monotonically increasing bins
+        xmin = max(xmin, 0.0001)  # Avoid potential negative or zero values
+        ymin = max(ymin, 0.0001)
+        xmax = max(xmax, xmin + 0.0001)  # Ensure xmax > xmin
+        ymax = max(ymax, ymin + 0.0001)  # Ensure ymax > ymin
+
+        # Define bins with proper spacing
+        nbins = 500  # Default number of bins
+        x = np.linspace(xmin, xmax, nbins)
+        y = np.linspace(ymin, ymax, nbins)
+
+        # Check that bins are monotonically increasing
+        if np.any(np.diff(x) <= 0) or np.any(np.diff(y) <= 0):
+            print("Warning: Bins are not monotonically increasing, adjusting...")
+            x = np.linspace(xmin, xmax, nbins)
+            y = np.linspace(ymin, ymax, nbins)
+
+        if len(sau_clean) == 0:
+            dens = np.zeros((nbins-1, nbins-1)).T
+        else:
+            try:
+                dens = np.histogram2d(sau_clean, yval_clean, bins=[x,y])[0].T
+            except ValueError as e:
+                print(f"Error creating histogram: {e}")
+                dens = np.zeros((nbins-1, nbins-1)).T
+        
+        _x, _y = np.mgrid[-20:21, -20:21]
+        window = np.exp(-(_x**2 + _y**2)/20.*len(mpri)/len(x)**2)
+        dens = signal.convolve2d(dens, window, mode='same')
+        
+        # Avoid division by zero
+        max_dens = np.amax(dens)
+        if max_dens > 0:
+            dens /= max_dens
+        else:
+            print("Warning: Maximum density is zero, skipping normalization")
+        dens /= np.amax(dens)
+
+        dens_sorted = np.sort(dens.flatten())
+        cdf = np.cumsum(dens_sorted)/np.sum(dens_sorted)
+        cdf_func = interp1d(cdf, dens_sorted)
+
+        fig = plt.figure(figsize=(8, 5))
+        ax = fig.add_subplot(111)
+
+        cmap = plt.get_cmap('OrRd')
+
+        ax.imshow(dens[::-1], extent=(xmin, xmax, ymin, ymax),
+                  interpolation='nearest', cmap=cmap, #aspect=0.001)
+                   aspect=0.625*(xmax-xmin)/(ymax-ymin),)
+        # ax.pcolor(x,y,dens, cmap=cmap)
+        # ax.loglog()
+
+        x = 0.5*(x[1:] + x[:-1])
+        y = 0.5*(y[1:] + y[:-1])
+
+        levels = [cdf_func(p) for p in [1 - 0.9973, 1 - 0.954, 1 - 0.683]]
+        ax.contour(x, y, dens, levels=levels, colors=[cmap(0.5), cmap(0.7),'k'], linewidths=2)
+
+        ax.xaxis.set_minor_locator(AutoMinorLocator())
+        ax.yaxis.set_minor_locator(AutoMinorLocator())
+        ax.text(xmin + 3e-2*(xmax - xmin), ymax - 7e-2*(ymax - ymin),
+                '%s, %.2f' % (self.text_name, self.predicted_ep_ast), fontsize=14,color='purple')
+        # ax.text(xmin + 3e-2*(xmax - xmin), ymax - 7e-2*(ymax - ymin),'BD parameter space at epoch 2023.5',fontsize=14,color='blueviolet',)
+        # ax.text(1.06,20,'SPH detection limit (prediction)', horizontalalignment='right',fontsize=14,color='forestgreen')
+        ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
+        ax.set_xlabel(r'Semi-major Axis [AU]', fontsize=17)
+        ax.set_ylabel(r'Mass [M$_{J}$]', fontsize=17)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            plt.tight_layout()
+            plt.savefig(os.path.join(self.outputdir,'prediction_mass_sma_' + self.title)+'.pdf', transparent=True)
+
+
 # 7. Corner plot
    ################################################################################################
     ############### plot a nicer corner plot###############
@@ -1343,18 +1616,38 @@ class OrbitPlots:
             q_m, q_p = q_50-q_16, q_84-q_50
 
             # modified to keep 2 significant figures in the errors
-            idecimal_m = np.floor(np.log10(np.float('%.1g'%(q_m))))
-            idecimal_p = np.floor(np.log10(np.float('%.1g'%(q_p))))
+            # Handle very small or zero error values to avoid overflow
+            if q_m <= 0 or not np.isfinite(q_m) or q_m < 1e-15:
+                idecimal_m = 15  # Use a large precision for very small numbers
+            else:
+                idecimal_m = np.floor(np.log10(np.float64('%.1g'%(q_m))))
+                
+            if q_p <= 0 or not np.isfinite(q_p) or q_p < 1e-15:
+                idecimal_p = 15  # Use a large precision for very small numbers
+            else:
+                idecimal_p = np.floor(np.log10(np.float64('%.1g'%(q_p))))
 
-            if idecimal_m < 2:
+            if not np.isfinite(idecimal_m):
+                fmt_m_e = "{{0:.15f}}".format  # Fallback for infinity cases
+            elif idecimal_m < 2:
                 fmt_m_e = "{{0:{0}}}".format(".%df"%(-idecimal_m + 1)).format
             else:
                 fmt_m_e = "{{0:{0}}}".format(".0f").format
-            if idecimal_p < 2:
+            if not np.isfinite(idecimal_p):
+                fmt_p_e = "{{0:.15f}}".format  # Fallback for infinity cases
+            elif idecimal_p < 2:
                 fmt_p_e = "{{0:{0}}}".format(".%df"%(-idecimal_p + 1)).format
             else:
                 fmt_p_e = "{{0:{0}}}".format(".0f").format
-            min_decimals = min(idecimal_m, idecimal_p)
+            # Handle case where one or both values might not be finite
+            if not np.isfinite(idecimal_m) and not np.isfinite(idecimal_p):
+                min_decimals = 15
+            elif not np.isfinite(idecimal_m):
+                min_decimals = idecimal_p
+            elif not np.isfinite(idecimal_p):
+                min_decimals = idecimal_m
+            else:
+                min_decimals = min(idecimal_m, idecimal_p)
 
             if min_decimals < 2:
                 fmt = "{{0:{0}}}".format(".%df"%(-min_decimals + 1)).format
