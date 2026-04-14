@@ -43,7 +43,7 @@ class Orbit:
 
         if step == 'best':
             step = np.where(OP.chain['lnp'] == np.amax(OP.chain['lnp']))[0][0]
-            
+
         self.plx = OP.chain['plx_ML'][step]
         jit_per_inst = 'jitter0' in [col.name for col in OP.chain.columns]
         if jit_per_inst:
@@ -51,8 +51,8 @@ class Orbit:
         else:
             nj = 1
         for i in range(OP.nplanets):
-            par = orbit.Params(pull_chain_params(OP.chain.columns, step), 
-                               iplanet=i, nplanets=OP.nplanets, 
+            par = orbit.Params(pull_chain_params(OP.chain.columns, step),
+                               iplanet=i, nplanets=OP.nplanets,
                                ninst_RV=data.nInst, ninst_jit=nj)
             if i == OP.iplanet:
                 self.par = par
@@ -66,7 +66,7 @@ class Orbit:
             else:
                 self.mu_RA += mu_RA
                 self.mu_Dec += mu_Dec
-            
+
         # most likely orbit for delRA and delDec
         self.dRAs_G, self.dDecs_G, self.dRAs_H1, self.dDecs_H1, self.dRAs_H2, self.dDecs_H2 = model.return_dRA_dDec()
         self.dras, self.ddecs = self.dRAs_G*self.plx*1000, self.dDecs_G*self.plx*1000
@@ -76,7 +76,7 @@ class Orbit:
 
         self.mu_RA_CM = 1e3*OP.chain['pmra_ML'][step]
         self.mu_Dec_CM = 1e3*OP.chain['pmdec_ML'][step]
-        
+
         self.mu_RA = 1e3*self.mu_RA*self.plx + self.mu_RA_CM
         self.mu_Dec = 1e3*self.mu_Dec*self.plx + self.mu_Dec_CM
         try:
@@ -98,12 +98,12 @@ class OrbitPlots:
 ###################################### Initialize Class ############################################
 
     def __init__(self):
-        pass        
+        pass
 
     def start(self):
         self.cmlabel_dic = {'msec_jup': r'$\mathrm{M_{comp} (M_{Jup})}$','msec_solar': r'$\mathrm{M_{comp} (M_{\odot})}$', 'ecc': 'Eccentricity'}
         self.color_list = ['r', 'g', 'b', 'y', 'c', 'b']
-        
+
         ############################### load in data #######################
         # define epochs
         self.epoch, self.epoch_calendar = self.define_epochs()
@@ -124,8 +124,8 @@ class OrbitPlots:
         except: #else:
             self.have_reldat = False
         # load HGCA data:
-        self.ep_mualp_obs, self.ep_mudec_obs, self.mualp_obs, self.mudec_obs, self.mualp_obs_err, self.mudec_obs_err = self.load_HGCA_data()        
-        
+        self.ep_mualp_obs, self.ep_mudec_obs, self.mualp_obs, self.mudec_obs, self.mualp_obs_err, self.mudec_obs_err = self.load_HGCA_data()
+
         ################################ set colorbar ######################
         # setup the normalization and the colormap
 
@@ -143,12 +143,12 @@ class OrbitPlots:
             vmax = stats.scoreatpercentile(ecc, 99)
         else:
             raise ValueError("Reference parameter for color should be 'msec_jup', 'msec_solar', or 'ecc'")
-            
+
         self.normalize = mcolors.Normalize(vmin=vmin, vmax=vmax)
         self.colormap = getattr(cm, self.color_map)
         self.sm = cm.ScalarMappable(norm=self.normalize, cmap=self.colormap)
         self.sm.set_array(np.linspace(vmin, vmax, 10))
-        
+
         print("Generating plots for target " + self.title)
 
 ###################################### Define Functions ############################################
@@ -186,7 +186,7 @@ class OrbitPlots:
         self.lnp = chain['lnp']
         self.nplanets = int(fits.open(self.MCMCfile)[0].header['nplanets'])
         return chain
-        
+
     def load_obsRV_data(self):
         """
             Function to load in the observed RV data
@@ -201,18 +201,18 @@ class OrbitPlots:
             # Check to see that the column we loaded was an integer
             assert np.all(RVinst == rvdat[:, 3])
             nInst = int(np.amax(rvdat[:, 3]) + 1)
-            
+
             self.multi_instr = True
         except:
             self.multi_instr = False
             nInst = 1
             self.RVinst = (RV_obs*0).astype(int)
-    
+
         idx_dic = {}
         epoch_obs_dic = {}
         RV_obs_dic = {}
         RV_obs_err_dic = {}
-        
+
         for i in range(nInst):
             idx_dic[i] = (np.where(self.RVinst == i)[0])
             epoch_obs_dic[i] = epoch_obs[idx_dic[i]]
@@ -252,9 +252,9 @@ class OrbitPlots:
         relsep_obs_err = reldat[:, 2]
         PA_obs = reldat[:, 3]
         PA_obs_err = reldat[:, 4]
-        
+
         return ep_relAst_obs, relsep_obs, relsep_obs_err, PA_obs, PA_obs_err, indx
-    
+
     def load_HGCA_data(self):
         """
             Function to load in the epoch astrometry data
@@ -276,7 +276,7 @@ class OrbitPlots:
             self.have_pmdat = False
             return [None, None, None, None, None, None]
         return ep_mualp_obs, ep_mudec_obs, mualp_obs, mudec_obs, mualp_obs_err, mudec_obs_err
-    
+
     def calc_RV_offset(self, step):
         """
             Function to calculate the offset of the observed RV data
@@ -311,18 +311,18 @@ class OrbitPlots:
 
     ###############################################################################################
     ############################## plot astrometric orbits ######################
-    
+
     def closed_orbit(self, par, plx, nodes=False, n=1000):
         """
         Compute a closed orbit (EA: 0 -> 2pi) to trace out.
-        If nodes is specified, get the nodes, periastron position, and 
+        If nodes is specified, get the nodes, periastron position, and
         a point just off to compute the direction of motion.
         """
-        A = np.cos(par.arg)*np.cos(par.asc) 
+        A = np.cos(par.arg)*np.cos(par.asc)
         A -= np.sin(par.arg)*np.sin(par.asc)*np.cos(par.inc)
         B = np.cos(par.arg)*np.sin(par.asc)
         B += np.sin(par.arg)*np.cos(par.asc)*np.cos(par.inc)
-        F = -np.sin(par.arg)*np.cos(par.asc) 
+        F = -np.sin(par.arg)*np.cos(par.asc)
         F -= np.cos(par.arg)*np.sin(par.asc)*np.cos(par.inc)
         G = -np.sin(par.arg)*np.sin(par.asc)
         G += np.cos(par.arg)*np.cos(par.asc)*np.cos(par.inc)
@@ -333,13 +333,13 @@ class OrbitPlots:
                   2*np.arctan(eccterm*np.tan(-par.arg/2.))]
         else:
             EA = np.linspace(0, 2*np.pi, n)
-        
+
         X = np.cos(EA) - par.ecc
         Y = np.sin(EA)*np.sqrt(1 - par.ecc**2)
-        
+
         dra = (B*X + G*Y)*(par.sau)*plx #changed
         ddec = (A*X + F*Y)*(par.sau)*plx #changed
-        
+
         return dra, ddec
 
     def astrometry(self):
@@ -356,7 +356,7 @@ class OrbitPlots:
             ax.plot(dra, ddec, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.4, linewidth=0.8)
 
         #plot the most likely orbit
-        
+
         orb_ml = Orbit(self, step='best')
         dra, ddec = self.closed_orbit(orb_ml.par, orb_ml.plx)
         ax.plot(dra, ddec, color='black')
@@ -384,9 +384,9 @@ class OrbitPlots:
             m = (y1- y2)/(x1 - x2)
             b = y1 - m*x1
             return m,b
-                    
+
         # new method to rotate the labels according to angle of normal to the curve tangent
-        
+
         x0, x1 = ax.get_xlim()
         y0, y1 = ax.get_ylim()
         xlim=[x0 - 0.15*(x1 - x0), x1 + 0.15*(x1 - x0)]
@@ -402,7 +402,7 @@ class OrbitPlots:
             # create a list containing the data for the most likely orbits for all the predicted epochs because the predicted epochs lie on the most likely orbit only
 
             t = np.asarray(self.epoch_calendar)
-            
+
             y, x = [orb_ml.relsep[i]*np.cos(orb_ml.PA[i]*np.pi/180),
                     orb_ml.relsep[i]*np.sin(orb_ml.PA[i]*np.pi/180)]
             _dy, _dx = [-orb_ml.mu_Dec[i] + orb_ml.mu_Dec_CM,
@@ -455,7 +455,7 @@ class OrbitPlots:
 
         ax.add_patch(arrow)
         ax.plot(0, 0, marker='*',  color='black', markersize=10)
-        
+
         if self.show_title:
             ax.set_title('Astrometric Orbits')
         if self.add_text:
@@ -464,7 +464,7 @@ class OrbitPlots:
             cbar = fig.colorbar(self.sm, ax=ax, fraction=0.046, pad=0.04)
             cbar.ax.set_ylabel(self.cmlabel_dic[self.cmref], rotation=270, fontsize=13)
             cbar.ax.get_yaxis().labelpad=20
-        
+
         ax.set_aspect(np.abs((x0-x1)/(y0-y1)))
         # invert axis
         ax.invert_xaxis()
@@ -486,17 +486,17 @@ class OrbitPlots:
 
     ################################################################################################
     ########################### plot the RV full orbits #######################
-    
+
     def RV_fullorbit(self):
         fig = plt.figure(figsize=(5.7, 6.5))
         ax = fig.add_axes((0.15, 0.3, 0.8, 0.6))
         orb_ml = Orbit(self, 'best')
-                
+
         # plot the 50 randomly selected curves
         for i in range(self.num_orbits):
             orb = Orbit(self, step=self.rand_idx[i])
             orb.RV += orb_ml.offset[0] - orb.offset[0]
-                
+
             ax.plot(self.epoch_calendar, orb.RV, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
 
         # plot the most likely one
@@ -512,16 +512,16 @@ class OrbitPlots:
                 rv_epoch_list.append(epoch_obs_Inst)
 
             jit_ml = orb_ml.par.return_jitters()
-        
+
             for i in range(self.nInst):
                 ax.errorbar(rv_epoch_list[i], self.RV_obs_dic[i] + orb_ml.offset[i], yerr=np.sqrt(self.RV_obs_err_dic[i]**2 + jit_ml[i]**2),
                             fmt=self.color_list[i]+'o', ecolor='black', alpha = 0.8, zorder = 299)
                 ax.scatter(rv_epoch_list[i], self.RV_obs_dic[i] + orb_ml.offset[i], facecolors='none', edgecolors='k', alpha = 0.8, zorder=300)
-           
+
         if self.set_limit:
             ax.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
             ax.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
-            
+
         ax.set_xlim(self.start_epoch, self.end_epoch)
         x0, x1 = ax.get_xlim()
         y0, y1 = ax.get_ylim()
@@ -537,7 +537,7 @@ class OrbitPlots:
             cbar.ax.set_ylabel(self.cmlabel_dic[self.cmref], rotation=270, fontsize=13)
             cbar.ax.get_yaxis().labelpad=20
             fig.delaxes(cbar_ax)
-            
+
         ax.xaxis.set_minor_locator(AutoMinorLocator())
         ax.yaxis.set_minor_locator(AutoMinorLocator())
         ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
@@ -574,7 +574,7 @@ class OrbitPlots:
 
         ax1.plot(self.epoch_calendar, orb_ml.RV, color='black')
         ax2.plot(self.epoch_calendar, np.zeros(len(self.epoch)), 'k--', dashes=(5, 5))
-        
+
         rv_epoch_list = []
         all_RV_eps = []
         for i in range(self.nInst):
@@ -583,16 +583,16 @@ class OrbitPlots:
                 epoch_obs_Inst[j] = self.JD_to_calendar(self.epoch_obs_dic[i][j])
             rv_epoch_list.append(epoch_obs_Inst)
             all_RV_eps += list(epoch_obs_Inst)
-            
+
         # plot which instrument, self.whichInst=1 means 1st instrument, etc.
 
         orb_ml_obs = Orbit(self, 'best', epochs='observed')
-        
+
         #if self.whichInst == np.str('All'):
         #    print('You have chosen to plot RV for all the Instruments')
         all_OC = []
         all_OC_err = []
-        
+
         for i in range(self.nInst):
             plot_this = True
             if not self.whichInst == str('All'):
@@ -602,23 +602,23 @@ class OrbitPlots:
                     plot_this = True
             if not plot_this:
                 continue
-            
+
             jit_ml = orb_ml.par.return_jitters()
             ax1.errorbar(rv_epoch_list[i], self.RV_obs_dic[i] + orb_ml.offset[i], yerr=np.sqrt(self.RV_obs_err_dic[i]**2 + jit_ml[i]**2), fmt=self.color_list[i]+'o', ecolor='black', capsize=3, alpha = 0.8, zorder=199+i)#, ecolor='black', markersize = 1, elinewidth = 0.3, capsize=1, capthick = 0.3, zorder = 200+i, alpha = 0.8)
             ax1.scatter(rv_epoch_list[i], self.RV_obs_dic[i] + orb_ml.offset[i], s=45, facecolors='none', edgecolors='k', zorder=200+i, alpha = 0.8)
-            
+
             OC = self.RV_obs_dic[i] + orb_ml_obs.offset[i] - orb_ml_obs.RV[self.RVinst == i]
             y_err = self.RV_obs_err_dic[i]
             all_OC += list(OC)
             all_OC_err += list(y_err)
-            
+
             ax2.errorbar(rv_epoch_list[i], OC, yerr=np.sqrt(y_err**2 + jit_ml[i]**2), fmt=self.color_list[i]+'o', ecolor='black', capsize=3)
             ax2.scatter(rv_epoch_list[i], OC, s=45, facecolors='none', edgecolors='k', zorder=100, alpha=0.5)
 
             #else:
             #    print('ValueError: Please enter a valid instrument number between 1 and '+np.str(self.nInst)+ ' or enter All to plot the observed data points from all Instruments')
             #    raise SystemExit
-        
+
         # axes settings
         # ax1
         # ax1.get_shared_x_axes().join(ax1, ax2)
@@ -627,7 +627,7 @@ class OrbitPlots:
         RV_obs_max = max([max(self.RV_obs_dic[i] + orb_ml.offset[i]) for i in range(self.nInst)])
         RV_obs_min = min([min(self.RV_obs_dic[i] + orb_ml.offset[i]) for i in range(self.nInst)])
         range_RV_obs = RV_obs_max - RV_obs_min
-        
+
         ax1.set_xlim(min(all_RV_eps) - range_ep_obs/20., max(all_RV_eps) + range_ep_obs/20.)
         ax1.set_ylim(RV_obs_min - range_RV_obs/10., RV_obs_max + range_RV_obs/10.)
         ax1.xaxis.set_major_formatter(NullFormatter())
@@ -642,22 +642,22 @@ class OrbitPlots:
         min_OC = min(min_OC, -max_OC)
         max_OC = max(max_OC, -min_OC)
         range_OC = max_OC - min_OC
-        
+
         ax2.set_ylim(min_OC - range_OC/7., max_OC + range_OC/7.)
 
         if self.set_limit:
             ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
             ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
-            
+
         ax2.xaxis.set_minor_locator(AutoMinorLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
 
         ax2.set_xticks(ax2.get_xticks()[::2])
-            
+
         ax2.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
         ax2.set_xlabel('Epoch (yr)', fontsize=13)
         ax2.set_ylabel('O-C', fontsize=13)
-        
+
         # from advanced plotting settings in config.ini
         if self.show_title:
             ax1.set_title('RV vs. Epoch')
@@ -674,7 +674,7 @@ class OrbitPlots:
         try:
             self.align_ylabels(fig, [ax1, ax2])
         except:
-            pass                            
+            pass
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=UserWarning)
@@ -687,9 +687,9 @@ class OrbitPlots:
 
     ################################################################################################
     ##################### plot Relative Separation vs. Epoch and O-C ############
-    
+
     def relsep(self):
-    
+
         if self.have_reldat:
             fig = plt.figure(figsize=(4.7, 5.5))
             ax1 = fig.add_axes((0.15, 0.3, 0.8, 0.6))
@@ -697,10 +697,10 @@ class OrbitPlots:
 
             orb_ml = Orbit(self, step='best')
             # plot the randomly selected curves
-                        
+
             for i in range(self.num_orbits):
-                orb = Orbit(self, step=self.rand_idx[i]) 
-                
+                orb = Orbit(self, step=self.rand_idx[i])
+
                 ax1.plot(self.epoch_calendar, orb.relsep, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
                 ax2.plot(self.epoch_calendar, orb.relsep - orb_ml.relsep, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
 
@@ -717,10 +717,10 @@ class OrbitPlots:
             ax1.scatter(ep_relAst_obs_calendar, self.relsep_obs, s=60, facecolors=self.marker_color, edgecolors='k', alpha=1, zorder=300)
 
             dat_OC = self.relsep_obs - orb_ml.relsep[self.ast_indx]
-            
+
             ax2.errorbar(ep_relAst_obs_calendar, dat_OC, yerr=self.relsep_obs_err, color=self.marker_color, fmt='o', ecolor='black', capsize=4, markersize=5, zorder=299)
             ax2.scatter(ep_relAst_obs_calendar, dat_OC, s=60, facecolors=self.marker_color, edgecolors='k', alpha=1, zorder=300)
-                
+
             # axes settings
             # ax1
             # ax1.get_shared_x_axes().join(ax1, ax2)
@@ -740,7 +740,7 @@ class OrbitPlots:
                 ax2.set_ylim(-np.abs(max(dat_OC)) - range_datOC, max(dat_OC) + range_datOC)
             elif np.abs(min(dat_OC)) > np.abs(max(dat_OC)):
                 ax2.set_ylim(min(dat_OC) - range_datOC, np.abs(min(dat_OC)) + range_datOC)
-                
+
             if self.set_limit:
                 ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
                 ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
@@ -765,18 +765,18 @@ class OrbitPlots:
         else:
             fig = plt.figure(figsize=(5, 5))
             ax = fig.add_axes((0.15, 0.1, 0.8, 0.8))
-            
+
             # plot the 50 randomly selected curves
-            
+
             for i in range(self.num_orbits):
-                orb = Orbit(self, step=self.rand_idx[i]) 
+                orb = Orbit(self, step=self.rand_idx[i])
 
                 ax.plot(self.epoch_calendar, orb.relsep, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
-                
+
             # plot the most likely one
-            orb_ml = Orbit(self, step='best') 
+            orb_ml = Orbit(self, step='best')
             ax.plot(self.epoch_calendar, orb_ml.relsep, color='black')
-                
+
             # axes settings
             ax.set_xlim(self.start_epoch, self.end_epoch)
             ax.xaxis.set_minor_locator(AutoMinorLocator())
@@ -784,9 +784,9 @@ class OrbitPlots:
             ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
             ax.set_ylabel('Separation (arcsec)', fontsize=13)
             ax.set_xlabel('Epoch (year)', labelpad=6, fontsize=13)
-        
+
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore", category=UserWarning)    
+            warnings.simplefilter("ignore", category=UserWarning)
             plt.tight_layout()
             print("Plotting Separation, your plot is generated at " + self.outputdir)
             try:
@@ -804,7 +804,7 @@ class OrbitPlots:
     ############### plot the position angle and O-C ###############
 
     def PA(self):
-    
+
         if self.have_reldat:
             fig = plt.figure(figsize=(4.7, 5.5))
             ax1 = fig.add_axes((0.15, 0.3, 0.8, 0.6))
@@ -855,11 +855,11 @@ class OrbitPlots:
                 ax2.set_ylim(-np.abs(max(dat_OC)) - range_datOC, max(dat_OC) + range_datOC)
             elif np.abs(min(dat_OC)) > np.abs(max(dat_OC)):
                 ax2.set_ylim(min(dat_OC) - range_datOC, np.abs(min(dat_OC)) + range_datOC)
-                
+
             if self.set_limit:
                 ax2.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
                 ax1.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
-                
+
             ax2.xaxis.set_minor_locator(AutoMinorLocator())
             ax2.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
             ax2.set_xlabel('Epoch (year)', labelpad=6, fontsize=13)
@@ -883,7 +883,7 @@ class OrbitPlots:
 
             # plot the 50 randomly selected curves
             for i in range(self.num_orbits):
-                orb = Orbit(self, step=self.rand_idx[i]) 
+                orb = Orbit(self, step=self.rand_idx[i])
 
                 ax.plot(self.epoch_calendar, orb.PA, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
 
@@ -898,7 +898,7 @@ class OrbitPlots:
             #ax.set_title(self.title)
             ax.set_ylabel(r'Position Angle ($^{\circ}$)', fontsize=13)
             ax.set_xlabel('Epoch (year)', labelpad=6, fontsize=13)
-        
+
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=UserWarning)
             plt.tight_layout()
@@ -919,7 +919,7 @@ class OrbitPlots:
 
     ################################################################################################
     ############### plot the proper motions, together or separately ###############
-    
+
     def proper_motions(self):
         if self.have_pmdat:
             if self.pm_separate:
@@ -936,7 +936,7 @@ class OrbitPlots:
                 ax3 = fig.add_axes((0.54, 0.30, 0.35, 0.60))
                 ax4 = fig.add_axes((0.54, 0.12, 0.35, 0.15))
 
-                
+
             # set up the observed data points
             mualpdatOC_list = []
             mudecdatOC_list = []
@@ -947,7 +947,7 @@ class OrbitPlots:
             t_Dec = np.asarray(self.ep_mudec_obs).flatten()
             orb_ml_RA = Orbit(self, 'best', epochs=t_RA)
             orb_ml_Dec = Orbit(self, 'best', epochs=t_Dec)
-                           
+
             for i in range(len(self.ep_mualp_obs)):
                 ep_mualp_obs_calendar.append(self.JD_to_calendar(self.ep_mualp_obs[i]))
             for i in range(len(self.ep_mudec_obs)):
@@ -957,44 +957,44 @@ class OrbitPlots:
             t1_RA = min(ep_mualp_obs_calendar)
             t2_RA = max(ep_mualp_obs_calendar)
             dt_RA = t2_RA - t1_RA
-            
+
             t1_Dec = min(ep_mudec_obs_calendar)
             t2_Dec = max(ep_mudec_obs_calendar)
             dt_Dec = t2_Dec - t1_Dec
-            
+
             ax1.set_xlim([t1_RA - dt_RA/8., t2_RA + dt_RA/8.])
             ax3.set_xlim([t1_Dec - dt_Dec/8., t2_Dec + dt_Dec/8.])
             ax2.set_xlim([t1_RA - dt_RA/8., t2_RA + dt_RA/8.])
             ax4.set_xlim([t1_Dec - dt_Dec/8., t2_Dec + dt_Dec/8.])
-                            
+
             orb_ml = Orbit(self, 'best')
 
             minT = min(t1_RA - dt_RA/5., t1_Dec - dt_Dec/5.)
-            maxT = max(t2_RA + dt_RA/5., t2_Dec + dt_Dec/5.)            
+            maxT = max(t2_RA + dt_RA/5., t2_Dec + dt_Dec/5.)
             T = np.asarray(self.epoch_calendar)
             indx = (T > minT)*(T < maxT) > 0
-            
+
             for i in range(self.num_orbits):
 
-                orb = Orbit(self, step=self.rand_idx[i]) 
-                
+                orb = Orbit(self, step=self.rand_idx[i])
+
                 ax1.plot(T[indx], orb.mu_RA[indx], color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
                 ax3.plot(T[indx], orb.mu_Dec[indx], color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
                 ax2.plot(T[indx], orb.mu_RA[indx] - orb_ml.mu_RA[indx], color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
                 ax4.plot(T[indx], orb.mu_Dec[indx] - orb_ml.mu_Dec[indx], color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
-                
+
             # plot the highest likelihood curve
 
             ax1.plot(T[indx], orb_ml.mu_RA[indx], color='black')
             ax2.plot(self.epoch_calendar, np.zeros(len(self.epoch_calendar)), 'k--', dashes=(5, 5))
             ax3.plot(T[indx], orb_ml.mu_Dec[indx], color='black')
             ax4.plot(self.epoch_calendar, np.zeros(len(self.epoch_calendar)), 'k--', dashes=(5, 5))
-            
+
             ax1.errorbar(ep_mualp_obs_calendar, self.mualp_obs, yerr=self.mualp_obs_err, color=self.marker_color, fmt='o', ecolor='black', capsize=5, markersize = 1, zorder = 299)
             ax1.scatter(ep_mualp_obs_calendar, self.mualp_obs, s=80, facecolors=self.marker_color, edgecolors='k', zorder = 300, alpha=1)
             ax3.errorbar(ep_mudec_obs_calendar, self.mudec_obs, yerr=self.mualp_obs_err, color=self.marker_color, fmt='o', ecolor='black', capsize=5, markersize = 1, zorder = 299)
             ax3.scatter(ep_mudec_obs_calendar, self.mudec_obs, s=80, facecolors=self.marker_color, edgecolors='k', zorder = 300, alpha=1)
-            
+
             # plot the O-C for observed data points
             dat_OC_RA = self.mualp_obs - orb_ml_RA.mu_RA
             ax2.errorbar(ep_mualp_obs_calendar, dat_OC_RA, yerr=self.mualp_obs_err, color=self.marker_color, fmt='o', ecolor='black', capsize=5, markersize = 1, zorder = 299)
@@ -1006,12 +1006,12 @@ class OrbitPlots:
 
             # axes settings
             # ax1
-            
+
             if self.set_limit:
                 for ax in [ax1, ax3]:
                     ax.set_xlim(np.float64(self.user_xlim[0]), np.float64(self.user_xlim[1]))
                     ax.set_ylim(np.float64(self.user_ylim[0]),np.float64(self.user_ylim[1]))
-                    
+
             # ax1.get_shared_x_axes().join(ax1, ax2)
             ax1.sharex(ax2)
             ax2.set_xlim([t1_RA - dt_RA/8., t2_RA + dt_RA/8.])
@@ -1029,20 +1029,20 @@ class OrbitPlots:
                 ax.yaxis.set_minor_locator(AutoMinorLocator())
                 ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
             # ax2
-            
+
             y1_RA = max(np.abs(dat_OC_RA) + max(self.mualp_obs_err))
             y1_Dec = max(np.abs(dat_OC_Dec) + max(self.mudec_obs_err))
-            
+
             ax2.set_ylim(-1.2*y1_RA, 1.2*y1_RA)
             ax4.set_ylim(-1.2*y1_Dec, 1.2*y1_Dec)
-            
+
             for ax in [ax2,ax4]:
                 ax.xaxis.set_minor_locator(AutoMinorLocator())
                 ax.yaxis.set_minor_locator(AutoMinorLocator())
                 ax.tick_params(direction='in', which='both', left=True, right=True, bottom=True, top=True)
                 ax.set_xlabel('Epoch (year)', labelpad = 6, fontsize = 13)
                 ax.set_ylabel('O-C', labelpad = 6, fontsize = 13)
-                
+
             # from advanced plotting settings in config.ini
             if self.show_title:
                 ax1.set_title('Right Ascension vs. Epoch')
@@ -1064,7 +1064,7 @@ class OrbitPlots:
                             else:
                                 self.align_ylabels(figure, [ax3, ax4], pad=0.02)
                         except:
-                            pass                            
+                            pass
                         with warnings.catch_warnings():
                              warnings.simplefilter("ignore", category=UserWarning)
                              figure.savefig(os.path.join(self.outputdir, 'ProperMotions_' + name + self.title)+'.pdf', transparent=True, bbox_inches='tight', dpi=200)
@@ -1079,8 +1079,8 @@ class OrbitPlots:
                         self.align_ylabels(fig, [ax1, ax2], pad=0.02)
                         self.align_ylabels(fig, [ax3, ax4], pad=0.02)
                     except:
-                        pass                            
-                            
+                        pass
+
                     with warnings.catch_warnings():
                         warnings.simplefilter("ignore", category=UserWarning)
                         fig.savefig(os.path.join(self.outputdir, 'Proper_Motions_' + self.title)+'.pdf', transparent=True, bbox_inches='tight', dpi=200)
@@ -1091,13 +1091,13 @@ class OrbitPlots:
 
             # plot the num_orbits randomly selected curves
             orb_ml = Orbit(self, 'best')
-            
+
             for i in range(self.num_orbits):
                 orb = Orbit(self, step=self.rand_idx[i])
 
                 ax1.plot(self.epoch_calendar, orb.mu_RA, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
                 ax2.plot(self.epoch_calendar, orb.mu_Dec, color=self.colormap(self.normalize(orb.colorpar)), alpha=0.3)
-                
+
             # plot the most likely one
             ax1.plot(self.epoch_calendar, orb_ml.mu_RA, color='black')
             ax2.plot(self.epoch_calendar, orb_ml.mu_Dec, color='black')
@@ -1121,19 +1121,19 @@ class OrbitPlots:
                 self.align_ylabels(fig, [ax1, ax3])
                 self.align_ylabels(fig, [ax2, ax4])
             except:
-                pass                            
+                pass
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=UserWarning)
             plt.tight_layout()
             print("Plotting Proper Motions, your plot is generated at " + self.outputdir)
-        
+
             if self.pm_separate and not self.usecolorbar:
                 fig.savefig(os.path.join(self.outputdir, 'ProperMotions_RA_' + self.title)+'.pdf', transparent=True, bbox_inches='tight', dpi=200)
                 fig1.savefig(os.path.join(self.outputdir, 'ProperMotions_Dec_' + self.title)+'.pdf', transparent=True, bbox_inches='tight', dpi=200)
             elif not self.usecolorbar:
                 fig.savefig(os.path.join(self.outputdir, 'Proper_Motions_' + self.title)+'.pdf', transparent=True, bbox_inches='tight', dpi=200)
-            
+
 ################################################################################################
 
 #astrometric prediction plot
@@ -1169,9 +1169,7 @@ class OrbitPlots:
         ax.contour(xi, yi, zi, levels=levels, colors=['k', 'C0', 'b'])
         cnt = ax.contourf(xi, yi, zi, levels=100, cmap=cm.hot_r)
         # Get rid of the white level lines on the contour map.
-        for c in cnt.collections:
-            c.set_edgecolor("face")
-        #
+        cnt.set_edgecolor("face")
 
         # Mark the central star if (0, 0) is within the axis limits
         if ra.min() * ra.max() < 0 and dec.min() * dec.max() < 0:
@@ -1266,7 +1264,7 @@ class OrbitPlots:
         # Solve Kepler's equation in array format given a different
         # eccentricity for each point.  This is the same Newton solver
         # used by radvel.
-        
+
         period = np.sqrt(sau**3/(mpri + msec))*365.25
         MA = (2*np.pi/period*(JD_predict - data.refep) + lam - arg)%(2*np.pi)
         E = MA + np.sign(np.sin(MA))*0.85*ecc
@@ -1287,10 +1285,10 @@ class OrbitPlots:
         B = np.cos(arg)*np.sin(asc) + np.sin(arg)*np.cos(asc)*np.cos(inc)
         F = -np.sin(arg)*np.cos(asc) - np.cos(arg)*np.sin(asc)*np.cos(inc)
         G = -np.sin(arg)*np.sin(asc) + np.cos(arg)*np.cos(asc)*np.cos(inc)
-        
+
         X = np.cos(E) - ecc
         Y = np.sin(E)*np.sqrt(1 - ecc**2)
-        
+
         dra = (B*X + G*Y)*(sau)*plx
         ddec = (A*X + F*Y)*(sau)*plx
         dsep = np.sqrt(dra**2+ddec**2)
@@ -1308,7 +1306,7 @@ class OrbitPlots:
         valid_indices = np.isfinite(dsep) & np.isfinite(yval)
         dsep_clean = dsep[valid_indices]
         yval_clean = yval[valid_indices]
-        
+
         if len(dsep_clean) == 0:
             print("Warning: No valid data points for histogram after filtering NaN/Inf values")
             # Create empty plot with default ranges
@@ -1348,11 +1346,11 @@ class OrbitPlots:
             except ValueError as e:
                 print(f"Error creating histogram: {e}")
                 dens = np.zeros((nbins-1, nbins-1)).T
-        
+
         _x, _y = np.mgrid[-20:21, -20:21]
         window = np.exp(-(_x**2 + _y**2)/20.*len(mpri)/len(x)**2)
         dens = signal.convolve2d(dens, window, mode='same')
-        
+
         # Avoid division by zero
         max_dens = np.amax(dens)
         if max_dens > 0:
@@ -1413,7 +1411,7 @@ class OrbitPlots:
         valid_indices = np.isfinite(sau) & np.isfinite(yval)
         sau_clean = sau[valid_indices]
         yval_clean = yval[valid_indices]
-        
+
         if len(sau_clean) == 0:
             print("Warning: No valid data points for histogram after filtering NaN/Inf values")
             # Create empty plot with default ranges
@@ -1453,11 +1451,11 @@ class OrbitPlots:
             except ValueError as e:
                 print(f"Error creating histogram: {e}")
                 dens = np.zeros((nbins-1, nbins-1)).T
-        
+
         _x, _y = np.mgrid[-20:21, -20:21]
         window = np.exp(-(_x**2 + _y**2)/20.*len(mpri)/len(x)**2)
         dens = signal.convolve2d(dens, window, mode='same')
-        
+
         # Avoid division by zero
         max_dens = np.amax(dens)
         if max_dens > 0:
@@ -1511,7 +1509,7 @@ class OrbitPlots:
         rcParams["axes.labelpad"] = 20.0
         rcParams["xtick.labelsize"] = 10.0
         rcParams["ytick.labelsize"] = 10.0
-        
+
         chain = self.chain
 
         Mpri = chain['mpri']
@@ -1525,7 +1523,7 @@ class OrbitPlots:
         Semimajor = chain['sau' + npl]
         Ecc = chain['esino' + npl]**2 + chain['ecoso' + npl]**2
         Inc = chain['inc' + npl]
-        
+
         chain = np.vstack([Mpri, Msec, Semimajor, Ecc, Inc * 180/np.pi]).T
 
         # in corner_modified, the error is modified to keep 2 significant figures
@@ -1557,7 +1555,7 @@ class OrbitPlots:
             ax[i].margins(y=0.1)
             for label in ax[i].get_yticklabels():
                 label.set_fontsize(15)
-                
+
             ax[i].yaxis.set_label_coords(-0.1, 0.5)
             if chain.columns[i].name == 'lnp':
                 break
@@ -1585,7 +1583,7 @@ class OrbitPlots:
         return values
 
     def save_data(self):
-    
+
         def print_best_chisq():
             par_label = ['plx_ML', 'pmra_ML', 'pmdec_ML', 'chisq_sep', 'chisq_PA', 'chisq_H',
                          'chisq_HG', 'chisq_G', 'chisq_relRV']
@@ -1610,7 +1608,7 @@ class OrbitPlots:
                 except:
                     break
             text_file.close()
-        
+
         def print_par_values(x,m):
             q_16, q_50, q_84 = corner_modified.quantile(x, m)
             q_m, q_p = q_50-q_16, q_84-q_50
@@ -1621,7 +1619,7 @@ class OrbitPlots:
                 idecimal_m = 15  # Use a large precision for very small numbers
             else:
                 idecimal_m = np.floor(np.log10(np.float64('%.1g'%(q_m))))
-                
+
             if q_p <= 0 or not np.isfinite(q_p) or q_p < 1e-15:
                 idecimal_p = 15  # Use a large precision for very small numbers
             else:
@@ -1660,12 +1658,12 @@ class OrbitPlots:
                 return(title)
             else:
                 return(round(q_16,3), round(q_84,3))
-        
+
         def print_posterior(perc_sigmas):
-        
+
             chain = self.chain
             npl = '%d' % (self.iplanet)
-            
+
             #save posterior and derived parameters
             if 'jitter' in [col.name for col in chain.columns]:
                 RV_Jitter = [print_par_values(chain['jitter'],perc_sigmas)]
@@ -1703,7 +1701,7 @@ class OrbitPlots:
             t0_data = 2455197.5 + 365.25*period_data/(2*np.pi)*((omega_data -chain['lam' + npl])%(2*np.pi)) #reference epoch 2455197.5
             t0 = print_par_values(t0_data,perc_sigmas)
             q = print_par_values(chain['msec' + npl]/chain['mpri'],perc_sigmas)
-            
+
             label = jitter_labels
             label += ['Mpri (solar)', 'Msec '+unit, 'a (AU)', 'sqesinw','sqecosw', 'inclination (deg)','ascending node (deg)', 'mean longitude (deg)','parallax (mas)', 'period (yrs)', 'argument of periastron (deg)', 'eccentricity', 'semimajor axis (mas)', 'T0 (JD)', 'mass ratio' ]
             result = RV_Jitter
@@ -1718,10 +1716,10 @@ class OrbitPlots:
                 text_file.write(str(result[i]))
                 text_file.write("\n")
             text_file.close()
-        
+
         if self.save_params:
             print_best_chisq()
             print_posterior(list([float(err) for err in self.err_margin]))
-            
+
 #######
 # end of code
