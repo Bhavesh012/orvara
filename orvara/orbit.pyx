@@ -13,14 +13,14 @@ cdef class Params:
     cdef public double sau, esino, ecoso, inc, asc, lam, mpri, msec, jit, mpri_true
     cdef public double ecc, per, arg, sinarg, cosarg, sqrt1pe, sqrt1me
     cdef public int nplanets, ninst_jit, ninst_RV
-    
+
     # Array to hold the semimajor axes of all companions
 
     cdef double *all_sau
     cdef double *all_jitsq
     cdef double *all_jit
 
-    def __init__(self, par, int iplanet=0, int nplanets=1, 
+    def __init__(self, par, int iplanet=0, int nplanets=1,
                  int ninst_RV=1, int ninst_jit=1):
 
         cdef extern from "math.h":
@@ -32,7 +32,7 @@ cdef class Params:
 
         cdef int i
 
-        self.nplanets = nplanets 
+        self.nplanets = nplanets
         self.ninst_jit = ninst_jit
         self.ninst_RV = ninst_RV
         self.all_sau = <double *> PyMem_Malloc(self.nplanets*sizeof(double))
@@ -40,7 +40,7 @@ cdef class Params:
         self.all_jit = <double *> PyMem_Malloc(self.ninst_RV*sizeof(double))
         if not self.all_sau or not self.all_jitsq or not self.all_jit:
             raise MemoryError()
-        
+
         self.jit = par[7*nplanets + 1]
 
         if ninst_jit == 1:
@@ -50,13 +50,13 @@ cdef class Params:
         else:
             for i in range(ninst_RV):
                 self.all_jit[i] = par[7*nplanets + i + 1]
-                self.all_jitsq[i] = pow(10, self.all_jit[i])            
+                self.all_jitsq[i] = pow(10, self.all_jit[i])
 
         self.mpri = par[0]
         self.mpri_true = par[0]
         self.msec = par[1 + 7*iplanet]
         self.sau = par[2 + 7*iplanet]
-        
+
         for i in range(nplanets):
             self.all_sau[i] = par[2 + 7*i]
             if self.sau > self.all_sau[i]:
@@ -86,7 +86,7 @@ cdef class Params:
             PyMem_Free(self.all_sau)
             PyMem_Free(self.all_jitsq)
             PyMem_Free(self.all_jit)
-        
+
 ######################################################################
 # A small structure to hold the important components of Mirek's HTOF
 # routine to avoid python overheads.
@@ -204,7 +204,7 @@ cdef class Data:
                     reldat = np.genfromtxt(relAstfile, usecols=(0,1,2,3,4))
             if len(reldat.shape) == 1:
                 reldat = np.reshape(reldat, (1, -1))
-                
+
             # Try to guess whether we should assume the epochs of the
             # relative astrometry file to be decimal years or JD.
             if np.median(reldat[:, 0]) < 3000:
@@ -286,26 +286,26 @@ cdef class Data:
             self.nHip1 = self.nHip2 = self.nGaia = 0
             return
 
-        self.plx = 1e-3*t['parallax_gaia']
-        self.plx_err = 1e-3*t['parallax_gaia_error']
-        self.pmra_H = 1e-3*t['pmra_hip']
-        self.pmdec_H = 1e-3*t['pmdec_hip']
-        self.pmra_HG = 1e-3*t['pmra_hg']
-        self.pmdec_HG = 1e-3*t['pmdec_hg']
-        self.pmra_G = 1e-3*t['pmra_gaia']
-        self.pmdec_G = 1e-3*t['pmdec_gaia']
-        self.epRA_H = t['epoch_ra_hip']
-        self.epDec_H = t['epoch_dec_hip']
-        self.epRA_G = t['epoch_ra_gaia']
-        self.epDec_G = t['epoch_dec_gaia']
+        self.plx = 1e-3*t['parallax_gaia'][0]
+        self.plx_err = 1e-3*t['parallax_gaia_error'][0]
+        self.pmra_H = 1e-3*t['pmra_hip'][0]
+        self.pmdec_H = 1e-3*t['pmdec_hip'][0]
+        self.pmra_HG = 1e-3*t['pmra_hg'][0]
+        self.pmdec_HG = 1e-3*t['pmdec_hg'][0]
+        self.pmra_G = 1e-3*t['pmra_gaia'][0]
+        self.pmdec_G = 1e-3*t['pmdec_gaia'][0]
+        self.epRA_H = t['epoch_ra_hip'][0]
+        self.epDec_H = t['epoch_dec_hip'][0]
+        self.epRA_G = t['epoch_ra_gaia'][0]
+        self.epDec_G = t['epoch_dec_gaia'][0]
 
         # higher order astrometric terms:
         if self.gaia_npar >= 7:
-            self.accra_G = 1e-3 * t['accra_gaia']
-            self.accdec_G = 1e-3 * t['accdec_gaia']
+            self.accra_G = 1e-3 * t['accra_gaia'][0]
+            self.accdec_G = 1e-3 * t['accdec_gaia'][0]
         if self.gaia_npar == 9:
-            self.jerkra_G = 1e-3 * t['jerkra_gaia']
-            self.jerkdec_G = 1e-3 * t['jerkdec_gaia']
+            self.jerkra_G = 1e-3 * t['jerkra_gaia'][0]
+            self.jerkdec_G = 1e-3 * t['jerkdec_gaia'][0]
 
         if not use_epoch_astrometry:
             self.nHip1 = self.nHip2 = self.nGaia = 6
@@ -345,11 +345,11 @@ cdef class Data:
             self.refep = self.epochs[0]
         self.nTot = len(self.epochs)
 
-        eRA, eDec, corr = [1e-3*t['pmra_hip_error'], 1e-3*t['pmdec_hip_error'], t['pmra_pmdec_hip']]
+        eRA, eDec, corr = [1e-3*t['pmra_hip_error'][0], 1e-3*t['pmdec_hip_error'][0], t['pmra_pmdec_hip'][0]]
         C_H = np.asarray([[eRA**2, eRA*eDec*corr], [eRA*eDec*corr, eDec**2]])
-        eRA, eDec, corr = [1e-3*t['pmra_hg_error'], 1e-3*t['pmdec_hg_error'], t['pmra_pmdec_hg']]
+        eRA, eDec, corr = [1e-3*t['pmra_hg_error'][0], 1e-3*t['pmdec_hg_error'][0], t['pmra_pmdec_hg'][0]]
         C_HG = np.asarray([[eRA**2, eRA*eDec*corr], [eRA*eDec*corr, eDec**2]])
-        eRA, eDec, corr = [1e-3*t['pmra_gaia_error'], 1e-3*t['pmdec_gaia_error'], t['pmra_pmdec_gaia']]
+        eRA, eDec, corr = [1e-3*t['pmra_gaia_error'][0], 1e-3*t['pmdec_gaia_error'][0], t['pmra_pmdec_gaia'][0]]
         C_G = np.asarray([[eRA**2, eRA*eDec*corr], [eRA*eDec*corr, eDec**2]])
         self.Cinv_H = np.linalg.inv(C_H.reshape(2, 2)).astype(float)
         self.Cinv_HG = np.linalg.inv(C_HG.reshape(2, 2)).astype(float)
@@ -359,18 +359,18 @@ cdef class Data:
         #   we assume there is negligable covariance between accra and jerkra (and same for dec).
         self.Cinv_G_acc_terms = np.asarray([[0.0, 0.0], [0.0, 0.0]]) # variances of infinity by default.
         if self.gaia_npar >= 7:
-            e_accRA, e_accDec, corr_acc = [1e-3 * t['accra_gaia_error'], 1e-3 * t['accdec_gaia_error'], t['accra_accdec_gaia']]
+            e_accRA, e_accDec, corr_acc = [1e-3 * t['accra_gaia_error'][0], 1e-3 * t['accdec_gaia_error'][0], t['accra_accdec_gaia'][0]]
             C_G_acc_terms = np.asarray([[e_accRA**2, e_accRA*e_accDec*corr_acc],
                                         [e_accRA*e_accDec*corr_acc, e_accDec**2]])
             self.Cinv_G_acc_terms = np.linalg.inv(C_G_acc_terms.reshape(2, 2)).astype(float)
 
         self.Cinv_G_jerk_terms = np.asarray([[0.0, 0.0], [0.0, 0.0]]) # variances of infinity by default.
         if self.gaia_npar == 9:
-            e_jerkRA, e_jerkDec, corr_jerk = [1e-3 * t['jerkra_gaia_error'], 1e-3 * t['jerkdec_gaia_error'], t['jerkra_jerkdec_gaia']]
+            e_jerkRA, e_jerkDec, corr_jerk = [1e-3 * t['jerkra_gaia_error'][0], 1e-3 * t['jerkdec_gaia_error'][0], t['jerkra_jerkdec_gaia'][0]]
             C_G_jerk_terms = np.asarray([[e_jerkRA**2, e_jerkRA*e_jerkDec*corr_jerk],
                                         [e_jerkRA*e_jerkDec*corr_jerk, e_jerkDec**2]])
             self.Cinv_G_jerk_terms = np.linalg.inv(C_G_jerk_terms.reshape(2, 2)).astype(float)
-        
+
         if companion_gaia is None:
             self.Cinv_G_B = np.zeros((2, 2)).astype(float)
             self.pmra_G_B = self.pmdec_G_B = 0
@@ -383,7 +383,7 @@ cdef class Data:
             self.companion_ID = -1
             if verbose:
                 print("Not using companion proper motion from Gaia.")
-            
+
         else:
             eRA, eDec, corr = [1e-3*companion_gaia['e_pmra'],
                                1e-3*companion_gaia['e_pmdec'],
@@ -531,7 +531,7 @@ cdef class Model:
         dDecs_H1 = np.empty(self.nHip1)
         dRAs_H2 = np.empty(self.nHip2)
         dDecs_H2 = np.empty(self.nHip2)
-        
+
         for i in range(self.nGaia):
             dRAs_G[i] = self.dRA_G[i]
             dDecs_G[i] = self.dDec_G[i]
@@ -895,11 +895,11 @@ def calc_offsets(Data data, Params par, Model model, int iplanet=0):
         # interest, we will add in the offset of the primary about
         # *that* center of mass.
         ###################################################################
-        
-        if data.ast_planetID[i] == iplanet:        
+
+        if data.ast_planetID[i] == iplanet:
             model.rel_RA[i] += par.sau/a_1*dRA
             model.rel_Dec[i] += par.sau/a_1*dDec
-        elif par.all_sau[data.ast_planetID[i]] > par.all_sau[iplanet]:    
+        elif par.all_sau[data.ast_planetID[i]] > par.all_sau[iplanet]:
             model.rel_RA[i] -= dRA
             model.rel_Dec[i] -= dDec
 
@@ -1418,7 +1418,7 @@ def calcL(Data data, Params par, Model model, bint freemodel=True,
         #b[0] += model.relsep[i]*data.relsep[i]/data.relsep_err[i]**2
 
         # Allow for covariance in separation, PA
-        corr = data.relsep_pa_corr[i]        
+        corr = data.relsep_pa_corr[i]
         M[0] += model.relsep[i]**2/((1 - corr**2)*data.relsep_err[i]**2)
         b[0] += model.relsep[i]*data.relsep[i]/((1 - corr**2)*data.relsep_err[i]**2)
 
@@ -1463,16 +1463,16 @@ def calcL(Data data, Params par, Model model, bint freemodel=True,
     # Include the effect of a wide companion if present (check using a
     # nonzero inverse covariance matrix).
     ######################################################################
-    
+
     if data.Cinv_G_B[0, 0] != 0:
         M[0] += model.pmra_G_B**2*data.Cinv_G_B[0, 0]
         M[0] += 2*model.pmra_G_B*model.pmdec_G_B*data.Cinv_G_B[1, 0]
         M[0] += model.pmdec_G_B**2*data.Cinv_G_B[1, 1]
         #
-        M[1] += model.pmra_G_B*data.Cinv_G_B[0, 0] 
+        M[1] += model.pmra_G_B*data.Cinv_G_B[0, 0]
         M[1] += model.pmdec_G_B*data.Cinv_G_B[0, 1]
         #
-        M[2] += model.pmdec_G_B*data.Cinv_G_B[1, 1] 
+        M[2] += model.pmdec_G_B*data.Cinv_G_B[1, 1]
         M[2] += model.pmra_G_B*data.Cinv_G_B[0, 1]
 
     b[0] += model.pmra_H*data.pmra_H*data.Cinv_H[0, 0]
@@ -1514,7 +1514,7 @@ def calcL(Data data, Params par, Model model, bint freemodel=True,
         b[0] += model.pmra_G_B*data.pmra_G_B*data.Cinv_G_B[0, 0]
         b[0] += model.pmdec_G_B*data.pmdec_G_B*data.Cinv_G_B[1, 1]
         b[0] += (model.pmdec_G_B*data.pmra_G_B + model.pmra_G_B*data.pmdec_G_B)*data.Cinv_G_B[0, 1]
-        
+
         b[1] += data.pmra_G_B*data.Cinv_G_B[0, 0] + data.pmdec_G_B*data.Cinv_G_B[0, 1]
 
         b[2] += data.pmdec_G_B*data.Cinv_G_B[1, 1] + data.pmra_G_B*data.Cinv_G_B[0, 1]
@@ -1640,7 +1640,7 @@ def calcL(Data data, Params par, Model model, bint freemodel=True,
         RVzero_np = np.zeros(data.nInst)
         for i in range(data.nInst):
             RVzero_np[i] = RVzero[i]
-        
+
         PyMem_Free(RVzero)
         model.free()
         par.free()
