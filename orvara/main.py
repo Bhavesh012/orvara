@@ -352,9 +352,7 @@ def run():
 
     sample0 = emcee.EnsembleSampler(nwalkers, ndim, avoid_pickle_lnprob, threads=nthreads)
 
-    print('Using ptemcee.')
-
-    print("Running MCMC ... ")
+    print("Running MCMC with emcee... ")
     #sample0.run_mcmc(par0, nstep, **samplekwargs)
     #add a progress bar
     width = 30
