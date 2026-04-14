@@ -64,7 +64,10 @@ def pull_chain_params(columns, step=0, lnp_name='lnp'):
     for i in range(len(columns)):
         if columns[i].name == lnp_name:
             break
-        params += [float(columns[i].array[step])]
+        try:
+            params += [float(columns[i].array[step][0])]
+        except (ValueError, IndexError):
+            params += [float(columns[i].array[step])]
 
     return params
 
