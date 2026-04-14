@@ -8,9 +8,7 @@ from __future__ import print_function
 import numpy as np
 import os
 import time
-# import emcee
-# from functools import partial
-from ptemcee import Sampler as PTSampler
+import emcee
 from configparser import ConfigParser
 from astropy.io import fits
 from htof.main import Astrometry
@@ -22,14 +20,13 @@ import random
 from orvara import orbit
 from orvara.config import parse_args
 from orvara.format_fits import make_header, pack_cols
-import pkg_resources
 
 _loglkwargs = {}
 
-def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
+def set_initial_parameters(start_file, nplanets, nwalkers, njit=1,
                            minjit=-20, maxjit=20):
-    
-    par0 = np.ones((ntemps, nwalkers, 2 + 7 * nplanets))
+
+    par0 = np.ones((nwalkers, 2 + 7 * nplanets))
 
     if start_file.lower() == 'none':
         mpri = 1
@@ -42,7 +39,7 @@ def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
         lam = 1
         msec = 0.1
 
-        sig = np.ones((ntemps, nwalkers, 2 + 7 * nplanets))*0.5    
+        sig = np.ones((nwalkers, 2 + 7 * nplanets))*0.5
         init = [jit, mpri]
         for i in range(nplanets):
              init += [msec, sau, esino, ecoso, inc, asc, lam]
@@ -60,14 +57,14 @@ def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
     # Introduce scatter.  Normal in most parameters, lognormal in
     # mass and semimajor axis.
     #######################################################################
-    
+
     scatter = sig*np.random.randn(np.prod(par0.shape)).reshape(par0.shape)
     par0 += scatter
     par0[..., 2::7] = (par0[..., 2::7] - scatter[..., 2::7])*np.exp(scatter[..., 2::7])
     par0[..., 3::7] = (par0[..., 3::7] - scatter[..., 3::7])*np.exp(scatter[..., 3::7])
 
     # Ensure that values are within allowable ranges.
-    
+
     bounds = [[0, minjit, maxjit],   # jitter
               [1, 1e-4, 1e3],        # mpri (Solar masses)
               [2, 1e-4, 1e3],        # msec (Solar masses)
@@ -75,7 +72,7 @@ def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
               [6, 1e-5, np.pi],      # inclination (radians)
               [7, -np.pi, 3*np.pi],  # longitude of ascending node (rad)
               [8, -np.pi, 3*np.pi]]  # long at ref epoch (rad)
-        
+
     for i in range(len(bounds)):
         j, minval, maxval = bounds[i]
         if j <= 1:
@@ -84,7 +81,7 @@ def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
         else:
             par0[..., j::7][par0[..., j::7] < minval] = minval
             par0[..., j::7][par0[..., j::7] > maxval] = maxval
-            
+
     # Eccentricity is a special case.  Cap at 0.99.
     ecc = par0[..., 4::7]**2 + par0[..., 5::7]**2
     fac = np.ones(ecc.shape)
@@ -93,7 +90,7 @@ def set_initial_parameters(start_file, ntemps, nplanets, nwalkers, njit=1,
     par0[..., 5::7] *= fac
 
     # Move jitter to the end, add (shuffled) realizations if needed.
-    par0_jitlast = np.zeros((ntemps, nwalkers, par0.shape[-1] + njit - 1))
+    par0_jitlast = np.zeros((nwalkers, par0.shape[-1] + njit - 1))
     par0_jitlast[..., :-njit] = par0[..., 1:]
     for i in range(njit):
         random.shuffle(par0[..., 0].T)
@@ -158,7 +155,7 @@ def initialize_data(config, companion_gaia):
         hip2_fast_fitter = orbit.AstrometricFitter(Hip2_fitter)
         gaia_fast_fitter = orbit.AstrometricFitter(Gaia_fitter)
         # generate the data object.
-        data = orbit.Data(HipID, HGCAFile, RVFile, AstrometryFile, 
+        data = orbit.Data(HipID, HGCAFile, RVFile, AstrometryFile,
                           use_epoch_astrometry=use_epoch_astrometry,
                           relRVFile=relRVFile,
                           epochs_Hip1=Hip1_fitter.data.julian_day_epoch(),
@@ -185,7 +182,7 @@ def initialize_data(config, companion_gaia):
 
 
 def lnprob(theta, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
-           data=None, nplanets=1, H1f=None, H2f=None, Gf=None, priors=None, 
+           data=None, nplanets=1, H1f=None, H2f=None, Gf=None, priors=None,
            njitters=1):
 # def lnprob(theta, data, H1f, H2f, Gf, priors, nplanets=1, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
 #            njitters=1):
@@ -250,7 +247,7 @@ def lnprob(theta, returninfo=False, RVoffsets=False, use_epoch_astrometry=False,
     else:
         return lnp - np.log(params.mpri_true) + orbit.calcL(data, params, model)
 
-    
+
 def return_one(theta):
     return 1.
 
@@ -324,11 +321,11 @@ def run():
 
     # get the chain fname prefix
     chain_fname_prefix = config.get('mcmc_settings', 'chain_fname_prefix', fallback=None)
-    
+
     # get priors and gaia catalog companion
     priors = get_priors(config)
     companion_gaia = get_gaia_catalog_companion(config)
-    
+
     # Save configuration file in FITS header format
     header = make_header(args.config_file)
 
@@ -339,31 +336,21 @@ def run():
         njit = data.nInst
     else:
         njit = 1
-    par0 = set_initial_parameters(start_file, ntemps, nplanets, nwalkers, 
-                                  njit=njit, minjit=priors['minjit'], 
+    par0 = set_initial_parameters(start_file, nplanets, nwalkers,
+                                  njit=njit, minjit=priors['minjit'],
                                   maxjit=priors['maxjit'])
-    ndim = par0[0, 0, :].size
+    ndim = par0[0, :].size
     print('Number of dimensions: %d' % (ndim))
 
     # set arguments for emcee PTSampler and the log-likelyhood (lnprob)
-    samplekwargs = {'thin': thin, 'adapt': adaptive}
+    samplekwargs = {'thin': thin, 'thin_by': thin, 'tune': adaptive, 'progress': False}
     loglkwargs = {'returninfo': False, 'use_epoch_astrometry': use_epoch_astrometry,
                   'data': data, 'nplanets': nplanets, 'H1f': H1f, 'H2f': H2f, 'Gf': Gf, 'priors': priors, 'njitters': njit}
     _loglkwargs = loglkwargs
     # lnprob_partial = partial(lnprob, **loglkwargs)
     # run sampler without feeding it loglkwargs directly, since loglkwargs contains non-picklable C objects.
 
-    # try:
-    #     use_ptemcee = False
-    #     sample0 = emcee.PTSampler(ntemps, nwalkers, ndim, avoid_pickle_lnprob, return_one, threads=nthreads, pool=JoblibPool(ncores))
-    #     print('Using emcee.PTSampler.')
-    # except:
-    use_ptemcee = True
-    sample0 = PTSampler(ntemps=ntemps, nwalkers=nwalkers, dim=ndim,
-                        # logl=lnprob_partial, logp=return_one,
-                        logl=avoid_pickle_lnprob, logp=return_one,
-                        # loglkwargs=loglkwargs, pool=get_context("spawn").Pool(2)
-                        threads=nthreads)
+    sample0 = emcee.EnsembleSampler(nwalkers, ndim, avoid_pickle_lnprob, threads=nthreads)
 
     print('Using ptemcee.')
 
@@ -386,26 +373,23 @@ def run():
         sys.stdout.write("\r[{0}{1}]".format('#' * n, ' ' * (width - n)))
         sys.stdout.write("%3d%%" % (int(100*(ipct + 1)/N)))
     sys.stdout.write("\n")
-        
+
     print('Total Time: %.0f seconds' % (time.time() - start_time))
-    print("Mean acceptance fraction (cold chain): {0:.6f}".format(np.mean(sample0.acceptance_fraction[0, :])))
+    print("Mean acceptance fraction (cold chain): {0:.6f}".format(np.mean(sample0.acceptance_fraction)))
     # save data
-    if not use_ptemcee:
-        shape = sample0.lnprobability[0].shape
-    else:
-        shape = sample0.logprobability[0].shape
+    shape = sample0.lnprobability.shape
     parfit = np.zeros((shape[0], shape[1], 9 + data.nInst))
 
     loglkwargs['returninfo'] = True
     loglkwargs['RVoffsets'] = True
-    
+
     for i in range(shape[0]):
         for j in range(shape[1]):
-            res, RVoffsets = lnprob(sample0.chain[0][i, j], **loglkwargs)
+            res, RVoffsets = lnprob(sample0.chain[i, j], **loglkwargs)
             parfit[i, j, :9] = [res.plx_best, res.pmra_best, res.pmdec_best,
                                 res.chisq_sep, res.chisq_PA,
                                 res.chisq_H, res.chisq_HG, res.chisq_G, res.chisq_relRV]
-            
+
             if data.nInst > 0:
                 parfit[i, j, 9:] = RVoffsets
 
@@ -427,7 +411,7 @@ def run():
         sample0.chain[0][..., -njit:] = 10**(0.5*sample0.chain[0][..., -njit:])
 
     colnames += ['lnp']
-    colnames += ['plx_ML', 'pmra_ML', 'pmdec_ML', 'chisq_sep', 
+    colnames += ['plx_ML', 'pmra_ML', 'pmdec_ML', 'chisq_sep',
                  'chisq_PA', 'chisq_H', 'chisq_HG', 'chisq_G', 'chisq_relRV']
     units += ['', 'arcsec', 'arcsec/yr', 'arcsec/yr', '', '', '', '', '', '']
     colnames += ['RV_ZP_%d_ML' % (i) for i in range(data.nInst)]
@@ -435,19 +419,16 @@ def run():
 
     out = fits.HDUList(fits.PrimaryHDU(None, header))
 
-    if not use_ptemcee:
-        lnp = sample0.lnprobability[0]
-    else:
-        lnp = sample0.logprobability[0]
+    lnp = sample0.lnprobability
 
-    out.append(pack_cols(sample0.chain[0], lnp, parfit, colnames, units))
+    out.append(pack_cols(sample0.chain, lnp, parfit, colnames, units))
 
     for i in range(1000):
         # filename = os.path.join(args.output_dir, '%s_chain%03d.fits' % (starname, i))
-        
+
         if chain_fname_prefix is not None:
             filename = os.path.join(args.output_dir, f"{chain_fname_prefix}_{starname}_chain{i:03d}.fits")
-        else: 
+        else:
             filename = os.path.join(f"{args.output_dir}", f"{starname}_chain{i:03d}.fits")
         if not os.path.isfile(filename):
             print('Writing output to {0}'.format(filename))
