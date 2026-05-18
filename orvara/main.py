@@ -350,20 +350,19 @@ def run():
     loglkwargs = {'returninfo': False, 'use_epoch_astrometry': use_epoch_astrometry,
                   'data': data, 'nplanets': nplanets, 'H1f': H1f, 'H2f': H2f, 'Gf': Gf, 'priors': priors, 'njitters': njit}
     _loglkwargs = loglkwargs
-    # lnprob_partial = partial(lnprob, **loglkwargs)
     # run sampler without feeding it loglkwargs directly, since loglkwargs contains non-picklable C objects.
-
-    # try:
-    #     use_ptemcee = False
-    #     sample0 = emcee.PTSampler(ntemps, nwalkers, ndim, avoid_pickle_lnprob, return_one, threads=nthreads, pool=JoblibPool(ncores))
-    #     print('Using emcee.PTSampler.')
-    # except:
+    # On macOS (Python 3.8+) multiprocessing defaults to 'spawn', so worker processes start fresh
+    # and do not inherit the global _loglkwargs. Using a 'fork'-context pool ensures workers copy
+    # the populated global without pickling the non-picklable C objects inside loglkwargs.
     use_ptemcee = True
+    if nthreads > 1:
+        from multiprocessing import get_context
+        _pool = get_context('fork').Pool(nthreads)
+    else:
+        _pool = None
     sample0 = PTSampler(ntemps=ntemps, nwalkers=nwalkers, dim=ndim,
-                        # logl=lnprob_partial, logp=return_one,
                         logl=avoid_pickle_lnprob, logp=return_one,
-                        # loglkwargs=loglkwargs, pool=get_context("spawn").Pool(2)
-                        threads=nthreads)
+                        pool=_pool, threads=nthreads)
 
     print('Using ptemcee.')
 
@@ -386,7 +385,11 @@ def run():
         sys.stdout.write("\r[{0}{1}]".format('#' * n, ' ' * (width - n)))
         sys.stdout.write("%3d%%" % (int(100*(ipct + 1)/N)))
     sys.stdout.write("\n")
-        
+
+    if _pool is not None:
+        _pool.close()
+        _pool.join()
+
     print('Total Time: %.0f seconds' % (time.time() - start_time))
     print("Mean acceptance fraction (cold chain): {0:.6f}".format(np.mean(sample0.acceptance_fraction[0, :])))
     # save data
